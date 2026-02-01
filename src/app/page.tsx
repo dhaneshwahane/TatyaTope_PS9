@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ClinicStatusCard } from "@/components/clinic-status";
 import { PatientQueue } from "@/components/patient-queue";
 import { ETAPrediction } from "@/components/eta-prediction";
+import { PatientView } from "@/components/patient-view";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase";
@@ -31,16 +32,14 @@ export default function Home() {
   const loading = statusLoading || queueLoading;
   const error = statusError || queueError;
 
-  const hasConfig = !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-
-  if (error || !hasConfig) {
+  if (error) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="text-center text-destructive">
-          <h2 className="text-2xl font-bold">{error ? 'Error' : 'Configuration Missing'}</h2>
-          <p>{error ? error.message : 'Could not connect to the database.'}</p>
+          <h2 className="text-2xl font-bold">Error</h2>
+          <p>{error.message}</p>
           <p className="text-sm text-muted-foreground">
-            {error ? 'Please check the console for more details.' : 'Please check your Firebase configuration and network connection.'}
+            Please check the console for more details.
           </p>
         </div>
       </div>
@@ -78,6 +77,9 @@ export default function Home() {
           initial="hidden"
           animate="visible"
         >
+          <motion.div variants={cardVariants} className="lg:col-span-3">
+             <PatientView status={status} />
+          </motion.div>
           <motion.div variants={cardVariants} className="lg:col-span-2">
             {status && <ClinicStatusCard status={status} />}
           </motion.div>
@@ -107,6 +109,7 @@ function LoadingSkeleton() {
         </header>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+          <Skeleton className="h-64 rounded-xl lg:col-span-3" />
           <Skeleton className="h-64 rounded-xl lg:col-span-2" />
           <Skeleton className="h-64 rounded-xl" />
           <Skeleton className="h-96 rounded-xl lg:col-span-3" />
