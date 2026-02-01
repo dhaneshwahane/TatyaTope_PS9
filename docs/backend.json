@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "ClinicStatus": {
+      "title": "Clinic Status",
+      "description": "Represents the real-time status of the clinic.",
+      "type": "object",
+      "properties": {
+        "isOpen": {
+          "type": "boolean",
+          "description": "Whether the clinic is currently open."
+        },
+        "currentToken": {
+          "type": "number",
+          "description": "The token number currently being served."
+        },
+        "totalTokens": {
+          "type": "number",
+          "description": "The total number of tokens issued for the day."
+        }
+      },
+      "required": ["isOpen", "currentToken", "totalTokens"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Represents a patient in the queue.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the patient."
+        },
+        "arrivalTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the patient arrived."
+        },
+        "token": {
+          "type": "number",
+          "description": "The patient's token number."
+        }
+      },
+      "required": ["name", "arrivalTime", "token"]
+    }
+  },
+  "auth": {
+    "providers": []
+  },
+  "firestore": {
+    "/status/{statusId}": {
+      "schema": {
+        "$ref": "#/backend/entities/ClinicStatus"
+      },
+      "description": "Singleton document for clinic status. There should only be one document in this collection."
+    },
+    "/patients/{patientId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Patient"
+      },
+      "description": "Collection of patients in the queue."
+    }
+  }
+}

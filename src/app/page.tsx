@@ -1,30 +1,54 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useClinicData } from "@/hooks/use-clinic-data";
 import { ClinicStatusCard } from "@/components/clinic-status";
 import { PatientQueue } from "@/components/patient-queue";
 import { ETAPrediction } from "@/components/eta-prediction";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, doc, query, orderBy, where } from "firebase/firestore";
+import type { ClinicStatus, Patient } from "@/lib/types";
 
 export default function Home() {
-  const { status, queue, loading, error } = useClinicData();
+  const firestore = useFirestore();
 
-  if (loading) {
-    return <LoadingSkeleton />;
-  }
+  const statusRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    // Assuming 'status' collection has a single document with a known ID 'main'
+    return doc(firestore, 'status', 'main');
+  }, [firestore]);
 
-  if (error) {
+  const { data: status, loading: statusLoading, error: statusError } = useDoc<ClinicStatus>(statusRef);
+
+  const patientsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'patients'), orderBy('token'));
+  }, [firestore]);
+
+  const { data: queue, loading: queueLoading, error: queueError } = useCollection<Patient>(patientsQuery);
+
+  const loading = statusLoading || queueLoading;
+  const error = statusError || queueError;
+
+  const hasConfig = !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
+  if (error || !hasConfig) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="text-center text-destructive">
-          <h2 className="text-2xl font-bold">Error</h2>
-          <p>Could not connect to the database.</p>
-          <p className="text-sm text-muted-foreground">Please check your Firebase configuration and network connection.</p>
+          <h2 className="text-2xl font-bold">{error ? 'Error' : 'Configuration Missing'}</h2>
+          <p>{error ? error.message : 'Could not connect to the database.'}</p>
+          <p className="text-sm text-muted-foreground">
+            {error ? 'Please check the console for more details.' : 'Please check your Firebase configuration and network connection.'}
+          </p>
         </div>
       </div>
     );
+  }
+
+  if (loading) {
+    return <LoadingSkeleton />;
   }
 
   const cardVariants = {
