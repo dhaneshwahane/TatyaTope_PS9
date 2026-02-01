@@ -8,7 +8,7 @@ export interface Patient {
   id: string;
   name: string;
   phone?: string;
-  arrivalTime: string;
+  arrivalTime: any;
   token: number;
 }
 

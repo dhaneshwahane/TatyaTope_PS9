@@ -6,10 +6,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatTime(isoString: string): string {
-  if (!isoString) return "N/A";
+export function formatTime(timeValue: any): string {
+  if (!timeValue) return "N/A";
   try {
-    const date = new Date(isoString);
+    // Handle Firestore Timestamp object or ISO string
+    const date = timeValue.toDate ? timeValue.toDate() : new Date(timeValue);
+    if (isNaN(date.getTime())) {
+      return "Invalid Date";
+    }
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
   } catch (error) {
     return "Invalid Date";

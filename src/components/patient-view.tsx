@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDateToYYYYMMDD } from '@/lib/utils';
 
 const LOCAL_STORAGE_KEY = 'patient-token-id';
+const MAX_TOKENS_PER_DAY = 50;
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -34,6 +35,7 @@ export function PatientView({ status }: PatientViewProps) {
   const { toast } = useToast();
   const [bookedPatientId, setBookedPatientId] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
+  const previousTokenRef = useRef<number | undefined>();
 
   // Fetch leave dates
   const leavesQuery = useMemoFirebase(() => {
@@ -59,6 +61,26 @@ export function PatientView({ status }: PatientViewProps) {
 
   const { data: patient } = useDoc<Patient>(patientRef);
 
+  useEffect(() => {
+    const currentToken = status?.currentToken;
+    const previousToken = previousTokenRef.current;
+
+    // Play sound only when the token increments
+    if (
+      typeof currentToken === 'number' &&
+      typeof previousToken === 'number' &&
+      currentToken > previousToken &&
+      patient
+    ) {
+      if (patient.token >= currentToken) {
+        const audio = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+        audio.play().catch(e => console.error("Error playing sound:", e));
+      }
+    }
+
+    previousTokenRef.current = currentToken;
+  }, [status?.currentToken, patient]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { name: '', phone: '' },
@@ -66,6 +88,16 @@ export function PatientView({ status }: PatientViewProps) {
 
   const handleBookToken = async (values: z.infer<typeof formSchema>) => {
     if (!firestore || !status) return;
+
+    if (status.totalTokens >= MAX_TOKENS_PER_DAY) {
+        toast({
+            variant: "destructive",
+            title: "Session Full",
+            description: "No more tokens can be issued for today.",
+        });
+        return;
+    }
+
     setIsBooking(true);
 
     try {
@@ -176,6 +208,8 @@ export function PatientView({ status }: PatientViewProps) {
     );
   }
 
+  const isEmergencyStop = status && !status.isOpen && status.totalTokens > 0 && !isLeaveDay;
+
   return (
     <Card className="h-full">
       <CardHeader>
@@ -185,7 +219,15 @@ export function PatientView({ status }: PatientViewProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {(status && !status.isOpen) || isLeaveDay ? (
+        {isEmergencyStop ? (
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>URGENT: Session Cancelled</AlertTitle>
+                <AlertDescription>
+                    The session has been cancelled due to an emergency. You will be prioritized tomorrow.
+                </AlertDescription>
+            </Alert>
+        ) : (status && !status.isOpen) || isLeaveDay ? (
             <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Doctor is Away</AlertTitle>
@@ -222,8 +264,12 @@ export function PatientView({ status }: PatientViewProps) {
                             </FormItem>
                         )}
                     />
-                    <Button type="submit" className="w-full" disabled={isBooking || !status || isLeaveDay}>
-                        {isBooking ? 'Booking...' : 'Get Token'}
+                    <Button 
+                        type="submit" 
+                        className="w-full" 
+                        disabled={isBooking || !status || isLeaveDay || (status?.totalTokens ?? 0) >= MAX_TOKENS_PER_DAY}
+                    >
+                        {isBooking ? 'Booking...' : ((status?.totalTokens ?? 0) >= MAX_TOKENS_PER_DAY ? 'Session Full' : 'Get Token')}
                     </Button>
                 </form>
             </Form>
