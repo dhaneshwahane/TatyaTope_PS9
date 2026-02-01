@@ -15,3 +15,8 @@ export interface Patient {
 export interface Queue {
   [key: string]: Omit<Patient, 'id'>;
 }
+
+export interface Leave {
+  id: string; // The date in YYYY-MM-DD format
+  date: string; 
+}

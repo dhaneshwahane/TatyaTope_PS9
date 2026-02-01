@@ -44,6 +44,19 @@
         }
       },
       "required": ["name", "arrivalTime", "token"]
+    },
+    "Leave": {
+      "title": "Leave",
+      "description": "Represents a day the clinic is closed for leave.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of the leave in YYYY-MM-DD format."
+        }
+      },
+      "required": ["date"]
     }
   },
   "auth": {
@@ -61,6 +74,12 @@
         "$ref": "#/backend/entities/Patient"
       },
       "description": "Collection of patients in the queue."
+    },
+    "/leaves/{leaveId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Leave"
+      },
+      "description": "Collection of leave dates for the clinic. The document ID should be the date in YYYY-MM-DD format."
     }
   }
 }

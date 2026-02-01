@@ -12,10 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { AlertCircle, Ticket, CheckCircle } from 'lucide-react';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
-import type { ClinicStatus, Patient } from '@/lib/types';
+import type { ClinicStatus, Patient, Leave } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { formatDateToYYYYMMDD } from '@/lib/utils';
 
 const LOCAL_STORAGE_KEY = 'patient-token-id';
 
@@ -33,6 +34,16 @@ export function PatientView({ status }: PatientViewProps) {
   const { toast } = useToast();
   const [bookedPatientId, setBookedPatientId] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
+
+  // Fetch leave dates
+  const leavesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'leaves');
+  }, [firestore]);
+  const { data: leaves = [] } = useCollection<Leave>(leavesQuery);
+
+  const todayStr = formatDateToYYYYMMDD(new Date());
+  const isLeaveDay = leaves.some(l => l.id === todayStr);
 
   useEffect(() => {
     const storedId = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -65,6 +76,10 @@ export function PatientView({ status }: PatientViewProps) {
             if (!statusDoc.exists()) {
                 throw new Error("Clinic status document does not exist!");
             }
+            if(isLeaveDay || !statusDoc.data().isOpen) {
+                throw new Error("The clinic is currently closed.");
+            }
+            
             const currentStatus = statusDoc.data();
             const newTokenNumber = currentStatus.totalTokens + 1;
             
@@ -170,7 +185,7 @@ export function PatientView({ status }: PatientViewProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {status && !status.isOpen ? (
+        {(status && !status.isOpen) || isLeaveDay ? (
             <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Doctor is Away</AlertTitle>
@@ -207,7 +222,7 @@ export function PatientView({ status }: PatientViewProps) {
                             </FormItem>
                         )}
                     />
-                    <Button type="submit" className="w-full" disabled={isBooking || !status}>
+                    <Button type="submit" className="w-full" disabled={isBooking || !status || isLeaveDay}>
                         {isBooking ? 'Booking...' : 'Get Token'}
                     </Button>
                 </form>

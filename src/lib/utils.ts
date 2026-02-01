@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { format as formatDate } from "date-fns";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -13,4 +14,8 @@ export function formatTime(isoString: string): string {
   } catch (error) {
     return "Invalid Date";
   }
+}
+
+export function formatDateToYYYYMMDD(date: Date): string {
+  return formatDate(date, 'yyyy-MM-dd');
 }
