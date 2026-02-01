@@ -1,12 +1,12 @@
 import {initializeApp, getApps, getApp, FirebaseOptions} from 'firebase/app';
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyB5eTEQh8pVmX5rGq2ph6I216I2Bbvb0A0",
+  authDomain: "studio-4890234446-fe778.firebaseapp.com",
+  projectId: "studio-4890234446-fe778",
+  storageBucket: "studio-4890234446-fe778.appspot.com",
+  messagingSenderId: "28099332983",
+  appId: "1:28099332983:web:eb5f3fb9abbc5ded9a6f72",
 };
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
